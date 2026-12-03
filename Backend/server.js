@@ -7,7 +7,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import User from "./models/User.js";
 import issueRoutes from './routes/issues.js';
-import authRoutes from './routes/auth.js';
+import verifyToken from './middleware/auth.js';
 import adminLogsRoutes from './routes/logs.js';
 import { createAdminLog } from './utils/createAdminLog.js';
 import adminReportRoutes from './routes/adminReports.js';
@@ -31,8 +31,7 @@ app.use(cors({
     // allow requests from tools (no origin) like curl/postman
     if (!origin) return callback(null, true);
     if (FRONTEND_ORIGIN.indexOf(origin) !== -1) return callback(null, true);
-    console.warn(`CORS: origin ${origin} not allowed (allowed: ${FRONTEND_ORIGIN.join(", ")})`);
-    return callback(new Error("Not allowed by CORS"));
+    return callback(null, false);
   },
   credentials: true,
 }));
@@ -42,43 +41,17 @@ app.use(express.json({ limit: "5mb" }));
 
 const PORT = process.env.PORT || 4000;
 const MONGO_URI = process.env.MONGO_URI;
-const JWT_SECRET = process.env.JWT_SECRET || "replace_me";
+const JWT_SECRET = process.env.JWT_SECRET;
 
-if (!MONGO_URI) {
-  console.error("MONGO_URI not set in .env");
+if (!MONGO_URI || !JWT_SECRET || JWT_SECRET.length < 32) {
+  console.error("Set MONGO_URI and a JWT_SECRET of at least 32 characters.");
   process.exit(1);
 }
 
-mongoose.connect(MONGO_URI, {
-  dbName: "civix",
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
-  .then(() => console.log("MongoDB connected"))
-  .catch(err => {
-    console.error("MongoDB connection error", err);
-    process.exit(1);
-  });
-
-/**
- * verifyToken middleware
- */
-function verifyToken(req, res, next) {
-  const auth = req.headers.authorization;
-  if (!auth || !auth.startsWith("Bearer ")) return res.status(401).json({ message: "Missing token" });
-
-  const token = auth.split(" ")[1];
-  try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    req.userId = payload.sub;
-    req.userEmail = payload.email;
-    req.userRole = payload.role;
-    return next();
-  } catch (err) {
-    console.error("verifyToken error", err);
-    return res.status(401).json({ message: "Invalid or expired token" });
-  }
-}
+app.get("/health", (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({ status: ready ? "ok" : "unavailable" });
+});
 
 /**
  * POST /api/auth/register
@@ -87,6 +60,9 @@ app.post("/api/auth/register", async (req, res) => {
   try {
     const { name, username, email, phone, password, role = "User", location = "" } = req.body || {};
 
+    if (role !== "User") {
+      return res.status(403).json({ message: "An administrator must assign elevated roles." });
+    }
     if (!name || !username || !email || !password) {
       return res.status(400).json({ message: "Missing required fields" });
     }
@@ -113,7 +89,7 @@ app.post("/api/auth/register", async (req, res) => {
       email: cleanEmail,
       phone: phone ? String(phone).trim() : "",
       passwordHash,
-      role,
+      role: "User",
       location: location ? String(location).trim() : ""
     });
 
@@ -138,6 +114,7 @@ app.post("/api/auth/register", async (req, res) => {
       }
     });
   } catch (err) {
+    if (err.code === 11000) return res.status(409).json({ message: "Email or username already registered" });
     console.error("Register error", err);
     return res.status(500).json({ message: "Server error" });
   }
@@ -438,7 +415,19 @@ app.delete('/api/admin/users/:id', verifyToken, async (req, res) => {
 
 app.use('/api/issues', verifyToken, issueRoutes);
 app.use('/api/admin-logs', verifyToken, adminLogsRoutes);
-app.use('/api/admin/reports', adminReportRoutes);
+app.use('/api/admin/reports', verifyToken, (req, res, next) => {
+  if (req.userRole !== "Admin") return res.status(403).json({ message: "Administrator only" });
+  next();
+}, adminReportRoutes);
 
 // start server
-app.listen(PORT, () => console.log(`Auth server running on http://localhost:${PORT}`));
+try {
+  await mongoose.connect(MONGO_URI, {
+    dbName: process.env.MONGO_DB || "civix",
+    serverSelectionTimeoutMS: 10000,
+  });
+  app.listen(Number(PORT), process.env.HOST || "0.0.0.0", () => console.log(`Civix API is listening on port ${PORT}`));
+} catch (error) {
+  console.error("Civix startup failed:", error.name);
+  process.exitCode = 1;
+}

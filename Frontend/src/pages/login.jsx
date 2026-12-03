@@ -1,3 +1,4 @@
+import { apiOrigin as BACKEND } from '../apiOrigin';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -13,7 +14,6 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
-  const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
   const submit = async e => {
     e.preventDefault();

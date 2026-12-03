@@ -1,15 +1,13 @@
+import { apiOrigin as BACKEND } from '../apiOrigin';
 import React, { useState, useEffect } from 'react';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
 import toast from 'react-hot-toast';
-import CustomSelect from '../components/CustomSelect';
 import { useNavigate } from 'react-router-dom';
 import AuroraBackground from '../components/AuroraBackground';
 
 export default function Register() {
   const navigate = useNavigate();
-  const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
-  const [role, setRole] = useState('User');
   const [showPass, setShowPass] = useState(false);
   const [showCPass, setShowCPass] = useState(false);
   const [typedText, setTypedText] = useState('');
@@ -71,40 +69,6 @@ export default function Register() {
 
     const email = form.email.value.trim().toLowerCase();
 
-    if (role === 'User' && email.endsWith('@civix.com')) {
-      toast.error('User registration does not require @civix.com email');
-      toast.error('Change role or Email domain');
-      return;
-    }
-
-    if (role === 'Volunteer' && email.endsWith('@civix.com')) {
-      toast.error('Volunteer registration does not require @civix.com email');
-      toast.error('Change role or Email domain');
-      return;
-    }
-
-    if (role === 'User' && email.endsWith('@volunteer.civix.com')) {
-      toast.error('User registration does not require @volunteer.civix.com email');
-      toast.error('Change role or Email domain');
-      return;
-    }
-
-    if (role === 'Admin' && email.endsWith('@volunteer.civix.com')) {
-      toast.error('Admin registration require @civix.com email');
-      toast.error('Change role or Email domain');
-      return;
-    }
-
-    if (role === 'Admin' && !email.endsWith('@civix.com')) {
-      toast.error('Admin registration requires @civix.com email');
-      return;
-    }
-
-    if (role === 'Volunteer' && !email.endsWith('@volunteer.civix.com')) {
-      toast.error('Volunteer registration requires @volunteer.civix.com email');
-      return;
-    }
-
     setLoading(true);
     try {
       const payload = {
@@ -114,7 +78,6 @@ export default function Register() {
         phone: form.phone.value.trim(),
         location: form.location.value.trim(),
         password: form.pass.value,
-        role,
       };
 
       const res = await fetch(`${BACKEND}/api/auth/register`, {
@@ -251,15 +214,6 @@ export default function Register() {
                     </button>
                   </div>
                 </div>
-              </div>
-
-              <div>
-                <CustomSelect
-                  label="Role"
-                  value={role}
-                  onChange={val => setRole(val)}
-                  options={['User', 'Volunteer', 'Admin']}
-                />
               </div>
 
               <p className="text-gray-800 mt-6 text-center text-sm">

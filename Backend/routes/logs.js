@@ -6,7 +6,8 @@ const router = express.Router();
 router.get('/', async (req, res) => {
   try {
 
-    const logs = await AdminLog.find().sort({ timestamp: -1 }).limit(100); // safety limit
+    const filter = req.userRole === 'Admin' ? {} : { userId: req.userId };
+    const logs = await AdminLog.find(filter).sort({ timestamp: -1 }).limit(100);
 
     return res.json(logs);
   } catch (err) {

@@ -4,6 +4,7 @@ import User from '../models/User.js';
 dotenv.config();
 
 export default async function authMiddleware(req, res, next) {
+  if (req.user) return next();
   try {
     const auth = req.headers.authorization;
     if (!auth || !auth.startsWith('Bearer ')) {
@@ -20,7 +21,7 @@ export default async function authMiddleware(req, res, next) {
       return res.status(401).json({ message: 'Invalid token: No user ID found' });
     }
 
-    const user = await User.findById(userId).select('-password');
+    const user = await User.findById(userId).select('-passwordHash');
 
     if (!user) {
       return res.status(401).json({ message: 'User not found' });
@@ -32,7 +33,9 @@ export default async function authMiddleware(req, res, next) {
 
     next();
   } catch (err) {
-    console.error('authMiddleware error', err);
+    if (err.name?.startsWith("Mongo")) {
+      return res.status(503).json({ message: "Authentication storage is unavailable" });
+    }
     return res.status(401).json({ message: 'Invalid token' });
   }
 }

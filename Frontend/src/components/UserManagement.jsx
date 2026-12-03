@@ -76,7 +76,7 @@ const UserManagement = () => {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const res = await axios.get('/api/admin/users', {
+      const res = await axios.get(`${BACKEND}/api/admin/users`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setUsers(res.data || []);
@@ -136,7 +136,7 @@ const UserManagement = () => {
     try {
       if (type === 'role') {
         await axios.put(
-          `/api/admin/users/${user._id}/role`,
+          `${BACKEND}/api/admin/users/${user._id}/role`,
           { role: value },
           { headers: { Authorization: `Bearer ${token}` } }
         );
@@ -145,7 +145,7 @@ const UserManagement = () => {
       }
 
       if (type === 'delete') {
-        await axios.delete(`/api/admin/users/${user._id}`, {
+        await axios.delete(`${BACKEND}/api/admin/users/${user._id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -463,3 +463,4 @@ const UserManagement = () => {
 };
 
 export default UserManagement;
+import { apiOrigin as BACKEND } from '../apiOrigin';
