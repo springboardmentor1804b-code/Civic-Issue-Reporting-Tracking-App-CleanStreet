@@ -1,3 +1,4 @@
+import { apiOrigin as BACKEND } from '../apiOrigin';
 import { useState, useEffect, useMemo } from 'react';
 import {
   FaExclamationCircle,
@@ -39,8 +40,6 @@ ChartJS.register(
 const AdminOverview = () => {
   const token = localStorage.getItem('token');
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
-  const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-  console.log(import.meta.env.VITE_API_URL);
   const [users, setUsers] = useState([]);
   const [issues, setIssues] = useState([]);
 
@@ -194,8 +193,18 @@ const AdminOverview = () => {
     };
   }, [issues]);
 
-  const downloadReport = () => {
-    window.open(`${BACKEND}/api/admin/reports/download-report`, '_blank');
+  const downloadReport = async () => {
+    try {
+      const response = await axios.get(`${BACKEND}/api/admin/reports/download-report`, { headers, responseType: "blob" });
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Admin_Report.pdf";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      toast.error("Could not download the admin report.");
+    }
   };
 
   return (

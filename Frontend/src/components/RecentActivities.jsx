@@ -1,3 +1,4 @@
+import { apiOrigin as BACKEND } from '../apiOrigin';
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import dayjs from 'dayjs';
@@ -6,7 +7,6 @@ import { FiActivity, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 
 dayjs.extend(relativeTime);
 
-const BACKEND = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 const PAGE_SIZE = 8;
 
 const RecentActivities = () => {

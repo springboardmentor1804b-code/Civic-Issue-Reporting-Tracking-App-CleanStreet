@@ -23,16 +23,8 @@ router.post("/register", async (req, res) => {
 
     const emailLower = email.toLowerCase();
 
-    if (role === "Admin" && !emailLower.endsWith("@civix.com")) {
-      return res.status(400).json({
-        message: "Admin registration requires @civix.com email"
-      });
-    }
-
-    if (role === "Volunteer" && !emailLower.endsWith("@volunteer.civix.com")) {
-      return res.status(400).json({
-        message: "Volunteer registration requires @volunteer.civix.com email"
-      });
+    if (role && role !== "User") {
+      return res.status(403).json({ message: "An administrator must assign elevated roles." });
     }
 
     const exists = await User.findOne({ email: emailLower });
@@ -49,7 +41,7 @@ router.post("/register", async (req, res) => {
       phone,
       location,
       passwordHash,
-      role: role || "User"
+      role: "User"
     });
 
     await user.save();

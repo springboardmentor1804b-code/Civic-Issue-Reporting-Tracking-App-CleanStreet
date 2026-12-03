@@ -1,3 +1,4 @@
+import { apiOrigin as BACKEND } from '../apiOrigin';
 import React, { useState, useEffect, useRef } from "react";
 import Navbar from "../components/Navbar";
 import toast from "react-hot-toast";
@@ -8,7 +9,6 @@ import Footer from '../components/Footer';
 
 export default function Profile() {
   const navigate = useNavigate();
-  const BACKEND = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);

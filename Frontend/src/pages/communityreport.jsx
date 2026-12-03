@@ -1,3 +1,4 @@
+import { apiOrigin as BACKEND } from '../apiOrigin';
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
@@ -30,7 +31,6 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
-const BACKEND = 'http://localhost:4000';
 
 const StatusProgressBar = lazy(() => import('../components/StatusProgressBar'));
 

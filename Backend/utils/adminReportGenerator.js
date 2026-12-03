@@ -1,6 +1,8 @@
 import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
+import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
 
 const section = (doc, title, y) => {
   if (y + 40 > doc.page.height - 60) {
@@ -58,10 +60,10 @@ const table = (doc, y, cols, rows) => {
 };
 
 export const generateAdminReport = async ({ issues, users }) => {
-  const dir = path.join(process.cwd(), 'reports');
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const dir = path.join(tmpdir(), 'civix-reports');
+  fs.mkdirSync(dir, { recursive: true });
 
-  const file = path.join(dir, `admin-report-${Date.now()}.pdf`);
+  const file = path.join(dir, `admin-report-${randomUUID()}.pdf`);
   const doc = new PDFDocument({ margin: 40 });
   const stream = fs.createWriteStream(file);
   doc.pipe(stream);
@@ -291,7 +293,10 @@ export const generateAdminReport = async ({ issues, users }) => {
     );
   }
 
-  doc.end();
-  await new Promise(r => stream.on('finish', r));
+  await new Promise((resolve, reject) => {
+    stream.once('finish', resolve);
+    stream.once('error', reject);
+    doc.end();
+  });
   return file;
 };
